@@ -1,15 +1,23 @@
-name: Inspect Native Build
+name: Build Transpose Native Check
 
 on:
   workflow_dispatch:
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Extract Source
         run: |
@@ -18,12 +26,20 @@ jobs:
           ROOT=$(find source -name settings.gradle.kts -printf '%h\n' | head -n 1)
           echo "$ROOT" > project-root.txt
 
-      - name: Read Native Configuration
+      - name: Configure Build
         run: |
           ROOT=$(cat project-root.txt)
-          echo "=== CMAKE LISTS ==="
-          cat "$ROOT/audio-effect/src/main/cpp/CMakeLists.txt"
-          echo "=== AUDIO EFFECT GRADLE ==="
-          cat "$ROOT/audio-effect/build.gradle.kts"
-          echo "=== NATIVE LIBRARY FILES ==="
-          find "$ROOT/audio-effect/src/main" -type f -name '*.so' -print
+          sed -i '/alias(libs.plugins.google.services)/d' "$ROOT/app/build.gradle.kts"
+
+      - name: Build APK
+        run: |
+          ROOT=$(cat project-root.txt)
+          cd "$ROOT"
+          gradle assembleDebug
+
+      - name: Check APK Native Libraries
+        run: |
+          ROOT=$(cat project-root.txt)
+          APK=$(find "$ROOT" -name app-debug.apk | head -n 1)
+          echo "=== APK ==="
+          unzip -l "$APK" | grep -E 'libsignalsmith|libvocal_removal|libonnxruntime' || true
