@@ -45,6 +45,30 @@ jobs:
           echo "=== SOURCE FILE LIST ===" >> "$OUT"
           find "$ROOT/app/src" -type f | head -200 >> "$OUT"
 
+      - name: Inspect Audio and Main Screen
+        run: |
+          ROOT=$(cat project-root.txt)
+          mkdir -p diagnostics
+          OUT=diagnostics/startup-report.txt
+
+          echo "=== AUDIO EFFECTS MANAGER ===" > "$OUT"
+          find "$ROOT" -name '*AudioEffectsManager*' -type f -print -exec sed -n '1,260p' {} \; >> "$OUT"
+
+          echo "=== MAIN SCREEN ===" >> "$OUT"
+          grep -Rnl 'fun MainScreen\|class MainScreen' "$ROOT" --include='*.kt' | while read f; do
+            echo "FILE: $f" >> "$OUT"
+            sed -n '1,300p' "$f" >> "$OUT"
+          done
+
+          echo "=== HILT MODULES ===" >> "$OUT"
+          grep -RniE '@Module|@Provides|@Binds|AudioEffectsManager' "$ROOT" --include='*.kt' >> "$OUT" || true
+
+      - name: Upload Startup Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: transpose-startup-report
+          path: diagnostics/startup-report.txt
+
       - name: Upload Source Report
         uses: actions/upload-artifact@v4
         with:
