@@ -71,7 +71,10 @@ jobs:
           find "$ROOT" -name 'SignalsmithAudioProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; > diagnostics/audio-processors.txt
 
           find "$ROOT" -name 'VocalRemovalProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; >> diagnostics/audio-processors.txt
-
+      - name: Check Native Libraries
+        run: |
+          ROOT=$(cat project-root.txt)
+          find "$ROOT" -name '*.so' -o -name '*.bin'
       - name: Upload Audio Processor Report
         uses: actions/upload-artifact@v4
         with:
