@@ -1,4 +1,4 @@
-name: Check Transpose Native Files
+name: Inspect Native Build
 
 on:
   workflow_dispatch:
@@ -17,14 +17,13 @@ jobs:
           unzip -o *.zip -d source
           ROOT=$(find source -name settings.gradle.kts -printf '%h\n' | head -n 1)
           echo "$ROOT" > project-root.txt
-          echo "PROJECT ROOT: $ROOT"
 
-      - name: Check Native Libraries
+      - name: Read Native Configuration
         run: |
           ROOT=$(cat project-root.txt)
-          echo "=== FILES ==="
-          find "$ROOT" \( -iname '*signalsmith*' -o -iname '*vocal_removal*' \) -print
-          echo "=== NATIVE BUILD CONFIG ==="
-          grep -RniE 'signalsmith_audio|vocal_removal_native|externalNativeBuild|add_library' "$ROOT" --include='CMakeLists.txt' --include='*.cmake' --include='*.gradle.kts' --include='*.gradle' || true
-          echo "=== C++ SOURCE FILES ==="
-          find "$ROOT" -type f \( -name 'CMakeLists.txt' -o -name '*.cpp' -o -name '*.c' -o -name '*.h' \) | head -100
+          echo "=== CMAKE LISTS ==="
+          cat "$ROOT/audio-effect/src/main/cpp/CMakeLists.txt"
+          echo "=== AUDIO EFFECT GRADLE ==="
+          cat "$ROOT/audio-effect/build.gradle.kts"
+          echo "=== NATIVE LIBRARY FILES ==="
+          find "$ROOT/audio-effect/src/main" -type f -name '*.so' -print
