@@ -43,8 +43,9 @@ jobs:
       - name: Test APK on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 30
           arch: x86_64
+          disable-animations: true
           script: |
             APK=$(find source/Transpose-1.3.1 -path "*/build/outputs/apk/debug/*.apk" | head -n 1)
             PKG=$(aapt dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
