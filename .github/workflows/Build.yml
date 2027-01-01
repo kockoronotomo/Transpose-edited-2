@@ -71,6 +71,8 @@ jobs:
           find "$ROOT" -name 'SignalsmithAudioProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; > diagnostics/audio-processors.txt
 
           find "$ROOT" -name 'VocalRemovalProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; >> diagnostics/audio-processors.txt
+
+find . -iname '*signalsmith*' -o -iname '*vocal_removal*'
       - name: Check Native Libraries
         run: |
           ROOT=$(cat project-root.txt)
