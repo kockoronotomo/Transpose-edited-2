@@ -63,6 +63,21 @@ jobs:
           echo "=== HILT MODULES ===" >> "$OUT"
           grep -RniE '@Module|@Provides|@Binds|AudioEffectsManager' "$ROOT" --include='*.kt' >> "$OUT" || true
 
+      - name: Inspect Audio Processors
+        run: |
+          ROOT=$(cat project-root.txt)
+          mkdir -p diagnostics
+
+          find "$ROOT" -name 'SignalsmithAudioProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; > diagnostics/audio-processors.txt
+
+          find "$ROOT" -name 'VocalRemovalProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; >> diagnostics/audio-processors.txt
+
+      - name: Upload Audio Processor Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: transpose-audio-processors
+          path: diagnostics/audio-processors.txt
+
       - name: Upload Startup Report
         uses: actions/upload-artifact@v4
         with:
