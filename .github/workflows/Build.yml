@@ -1,5 +1,4 @@
-
-name: Inspect Transpose Source
+name: Check Transpose Native Files
 
 on:
   workflow_dispatch:
@@ -7,8 +6,10 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Extract Source
         run: |
@@ -18,79 +19,12 @@ jobs:
           echo "$ROOT" > project-root.txt
           echo "PROJECT ROOT: $ROOT"
 
-      - name: Inspect Startup and Firebase
-        run: |
-          ROOT=$(cat project-root.txt)
-          mkdir -p diagnostics
-          OUT=diagnostics/source-report.txt
-
-          echo "=== PROJECT ROOT ===" > "$OUT"
-          echo "$ROOT" >> "$OUT"
-
-          echo "=== APP GRADLE ===" >> "$OUT"
-          cat "$ROOT/app/build.gradle.kts" >> "$OUT"
-
-          echo "=== MANIFEST ===" >> "$OUT"
-          find "$ROOT/app/src" -name AndroidManifest.xml -print -exec cat {} \; >> "$OUT"
-
-          echo "=== FIREBASE PLUGIN SOURCE ===" >> "$OUT"
-          find "$ROOT/build-logic" -iname '*FirebaseConventionPlugin*' -type f -print -exec cat {} \; >> "$OUT"
-
-          echo "=== STARTUP FILES ===" >> "$OUT"
-          find "$ROOT" -type f \( -name '*Application*.kt' -o -name '*MainActivity*.kt' \) -print -exec sed -n '1,220p' {} \; >> "$OUT"
-
-          echo "=== FIREBASE AND STARTUP REFERENCES ===" >> "$OUT"
-          grep -RniE 'FirebaseApp|FirebaseCrashlytics|FirebaseMessaging|ContentProvider|Application\(' "$ROOT/app/src" --include='*.kt' --include='*.java' --include='*.xml' >> "$OUT" || true
-
-          echo "=== SOURCE FILE LIST ===" >> "$OUT"
-          find "$ROOT/app/src" -type f | head -200 >> "$OUT"
-
-      - name: Inspect Audio and Main Screen
-        run: |
-          ROOT=$(cat project-root.txt)
-          mkdir -p diagnostics
-          OUT=diagnostics/startup-report.txt
-
-          echo "=== AUDIO EFFECTS MANAGER ===" > "$OUT"
-          find "$ROOT" -name '*AudioEffectsManager*' -type f -print -exec sed -n '1,260p' {} \; >> "$OUT"
-
-          echo "=== MAIN SCREEN ===" >> "$OUT"
-          grep -Rnl 'fun MainScreen\|class MainScreen' "$ROOT" --include='*.kt' | while read f; do
-            echo "FILE: $f" >> "$OUT"
-            sed -n '1,300p' "$f" >> "$OUT"
-          done
-
-          echo "=== HILT MODULES ===" >> "$OUT"
-          grep -RniE '@Module|@Provides|@Binds|AudioEffectsManager' "$ROOT" --include='*.kt' >> "$OUT" || true
-
-      - name: Inspect Audio Processors
-        run: |
-          ROOT=$(cat project-root.txt)
-          mkdir -p diagnostics
-
-          find "$ROOT" -name 'SignalsmithAudioProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; > diagnostics/audio-processors.txt
-
-          find "$ROOT" -name 'VocalRemovalProcessor.kt' -exec sh -c 'echo "=== $1 ==="; cat "$1"' _ {} \; >> diagnostics/audio-processors.txt
-
-find . -iname '*signalsmith*' -o -iname '*vocal_removal*'
       - name: Check Native Libraries
         run: |
           ROOT=$(cat project-root.txt)
-          find "$ROOT" -name '*.so' -o -name '*.bin'
-      - name: Upload Audio Processor Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: transpose-audio-processors
-          path: diagnostics/audio-processors.txt
-
-      - name: Upload Startup Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: transpose-startup-report
-          path: diagnostics/startup-report.txt
-
-      - name: Upload Source Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: transpose-source-report
-          path: diagnostics/source-report.txt
+          echo "=== FILES ==="
+          find "$ROOT" \( -iname '*signalsmith*' -o -iname '*vocal_removal*' \) -print
+          echo "=== NATIVE BUILD CONFIG ==="
+          grep -RniE 'signalsmith_audio|vocal_removal_native|externalNativeBuild|add_library' "$ROOT" --include='CMakeLists.txt' --include='*.cmake' --include='*.gradle.kts' --include='*.gradle' || true
+          echo "=== C++ SOURCE FILES ==="
+          find "$ROOT" -type f \( -name 'CMakeLists.txt' -o -name '*.cpp' -o -name '*.c' -o -name '*.h' \) | head -100
